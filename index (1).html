@@ -1,0 +1,897 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Atlas Film Studio</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&family=Noto+Sans+Tifinagh&family=Reem+Kufi:wght@500;700&display=swap">
+<style>
+/* Layout: scenes | preview | voice, timeline docked below. Indigo night + saffron + madder, from Amazigh weaving. */
+:root{--bg:#f3f1f6;--panel:#fff;--fg:#1c1833;--mute:#625d7a;--line:#d9d5e5;--accent:#a8321f;--on-accent:#fff;--gold:#c98a14;--sel:#fbefd6;
+  --display:"Reem Kufi","Noto Sans Tifinagh",system-ui,sans-serif;--body:"Cairo","Noto Sans Tifinagh",system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#100e1f;--panel:#1a1730;--fg:#eeeaf8;--mute:#a49fc0;--line:#332e52;--accent:#f0b03f;--on-accent:#1c1205;--gold:#f0b03f;--sel:#33294a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#100e1f;--panel:#1a1730;--fg:#eeeaf8;--mute:#a49fc0;--line:#332e52;--accent:#f0b03f;--on-accent:#1c1205;--gold:#f0b03f;--sel:#33294a;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 var(--body)}
+.wrap{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:12px;display:flex;flex-direction:column;gap:12px;max-width:1500px;margin:auto}
+h1,h2{font-family:var(--display);margin:0;line-height:1.25}h1{font-size:22px}h2{font-size:17px}h2 span{color:var(--gold);font-weight:400;margin-inline-start:6px}
+button,select,input,textarea{font:inherit;color:inherit}
+button,select{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:5px 11px;cursor:pointer}
+button:hover:not(:disabled){border-color:var(--accent)}button:disabled{opacity:.4;cursor:default}
+button[aria-pressed="true"]{background:var(--sel);border-color:var(--gold);font-weight:700}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:700}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+textarea,input:not([type=range]){width:100%;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 8px;resize:vertical}
+input[type=range]{accent-color:var(--accent);min-width:0}
+small,.hint,.en{color:var(--mute);font-size:12px}.hint,.en{margin:0}
+.label{display:block;color:var(--mute);font-size:12px;font-weight:700}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.row.end{justify-content:flex-end}
+.inline{display:flex;gap:8px;align-items:center}
+.top{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;border-bottom:4px solid;border-image:repeating-linear-gradient(90deg,#a8321f 0 14px,#e8b04b 14px 22px,#2a2560 22px 36px) 4;padding-bottom:10px}
+.top #pname{color:var(--mute);flex:1;min-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#studio{display:grid;gap:12px;grid-template-columns:minmax(260px,320px) minmax(0,1fr) minmax(240px,290px);grid-template-areas:"left mid right" "tl tl tl"}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:9px;min-width:0}
+.left{grid-area:left;display:flex;flex-direction:column;gap:12px;min-width:0}
+#preview{grid-area:mid;align-self:start}
+#voice{grid-area:right}#timeline{grid-area:tl}
+#scenes{display:flex;flex-direction:column;gap:10px;max-height:560px;overflow-y:auto;padding:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:7px;flex-shrink:0;min-width:0}
+.card.sel{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
+.card header{display:flex;gap:10px;align-items:center}.card header div{display:flex;flex-direction:column;min-width:0}
+.thumb{padding:0;width:80px;flex-shrink:0;overflow:hidden}.card canvas{display:block;width:100%;border-radius:5px}
+.card details button{margin-top:6px}summary{cursor:pointer;color:var(--mute);font-size:12px}
+.tfng{margin:0;font-size:15px}
+.stage{background:#05040a;border-radius:8px;display:flex;justify-content:center;padding:6px}
+#screen{display:block;max-width:100%;max-height:62vh;width:auto;height:auto}
+.transport{display:flex;gap:10px;align-items:center}.transport input{flex:1}.transport .primary{min-width:92px}
+output{font-variant-numeric:tabular-nums;white-space:nowrap}
+.seg{display:flex;flex-wrap:wrap;gap:4px}
+.choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:6px}
+.choices button{display:flex;flex-direction:column;align-items:flex-start;text-align:start;line-height:1.35}
+.tl-head{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center}
+.group{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+#tl-tools{gap:14px}
+.tl-scroll{overflow-x:auto;direction:ltr}
+#tl-tracks{min-width:640px;position:relative;display:flex;flex-direction:column;gap:5px;user-select:none;-webkit-user-select:none}
+.track{display:flex;gap:6px;height:38px}
+.tname{width:66px;flex-shrink:0;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;font-size:12px;font-weight:700;padding:0 6px;line-height:1.2}
+.lane{flex:1;display:flex;background:var(--bg);border-radius:6px;min-width:0;cursor:pointer}.lane.muted{opacity:.35}
+.clip{position:relative;border-radius:5px;border:1px solid var(--panel);padding:0 8px;display:flex;align-items:center;gap:6px;overflow:hidden;white-space:nowrap;font-size:12px;min-width:0;color:#fff}
+.clip span{overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}.clip small{color:inherit}
+.video .clip{background:#3b347a;cursor:grab;touch-action:none}
+.video .clip.sel{background:#a8321f;outline:2px solid var(--gold);outline-offset:-2px}
+.clip.dragging{opacity:.75;z-index:3}
+.handle{position:absolute;inset:0 0 0 auto;width:10px;cursor:ew-resize;background:rgba(255,255,255,.35)}
+.voice .clip{background:#1f6f6a}.music .clip{background:#8a5a10}.subs .clip{background:#55506b}
+.rail{position:absolute;inset:0 0 0 72px;pointer-events:none}
+#playhead{position:absolute;top:0;bottom:0;width:2px;background:var(--gold);z-index:4}
+dialog{background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:12px;width:min(440px,calc(100vw - 32px));padding:18px}
+dialog::backdrop{background:rgba(6,4,14,.65)}dialog p{margin:10px 0}
+progress{width:100%;accent-color:var(--accent);margin-top:12px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+@media (max-width:1100px){#studio{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"mid mid" "tl tl" "left right"}}
+@media (max-width:700px){#studio{grid-template-columns:minmax(0,1fr);grid-template-areas:"mid" "tl" "left" "right"}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1>Atlas Film Studio</h1>
+    <span id="pname" dir="auto"></span>
+    <button data-view="studio" aria-pressed="true">Studio</button>
+    <button data-view="projects" aria-pressed="false">My projects</button>
+    <button class="primary" id="open-export">Export movie</button>
+  </header>
+  <main id="studio">
+    <div class="left"><section class="panel" id="generator"></section><div id="scenes"></div></div>
+    <section class="panel" id="preview"></section>
+    <section class="panel" id="voice"></section>
+    <section class="panel" id="timeline"></section>
+  </main>
+  <section id="projects" hidden></section>
+</div>
+<dialog id="export"></dialog>
+<script>
+/* ===== core/data.js ===== */
+/* Sample film + option lists. All content is mock data.
+   Darija / Tamazight lines are drafts: have native speakers review them before release. */
+window.Studio = window.Studio || {};
+(function (S) {
+  S.LANGS = { darija: 'Darija · الدارجة', tamazight: 'Tamazight · ⵜⴰⵎⴰⵣⵉⵖⵜ' };
+  S.SCRIPTS = { arab: 'عربي', latin: 'Latin', tfng: 'ⵜⵉⴼⵉⵏⴰⵖ' };
+  S.VOICES = [
+    { id: 'storyteller', name: 'Halqa Storyteller', ar: 'الحلايقي', note: 'Slow, warm, long pauses', rate: 0.85, pitch: 0.9 },
+    { id: 'dramatic',    name: 'Dramatic',          ar: 'درامي',    note: 'Deep and weighty',       rate: 0.8,  pitch: 0.7 },
+    { id: 'youthful',    name: 'Youthful',          ar: 'شبابي',    note: 'Bright and quick',       rate: 1.12, pitch: 1.3 },
+    { id: 'documentary', name: 'Documentary',       ar: 'وثائقي',   note: 'Clear and neutral',      rate: 1.0,  pitch: 1.0 }
+  ];
+  S.TRANSITIONS = ['cut', 'fade', 'zoom'];
+  S.RATIOS = { '16:9': [960, 540], '9:16': [540, 960], '1:1': [720, 720] };
+  S.ART = { peaks: 'Atlas peaks', village: 'Kasbah village', meet: 'Meeting under the tree',
+            apart: 'Families apart', night: 'Night of tears', lakes: 'Twin lakes' };
+  S.MUSIC = [
+    { id: 'ahidous', name: 'Ahidous pulse',   ar: 'أحيدوس', note: 'Frame drum + chant drone' },
+    { id: 'lotar',   name: 'Lotar strings',   ar: 'لوتار',  note: 'Plucked pentatonic line' },
+    { id: 'guembri', name: 'Guembri groove',  ar: 'كنبري',  note: 'Low bass pattern' },
+    { id: 'cinema',  name: 'Atlas cinematic', ar: 'سينمائي', note: 'Slow evolving pad' },
+    { id: 'none',    name: 'No music',        ar: 'بلا',    note: 'Silence' }
+  ];
+
+  /* Each line: ar = Arabic script, la = Latin. Tifinagh is derived from Latin (core/tifinagh.js). */
+  const L = (ar, la) => ({ ar, la });
+  const scene = (title, art, duration, transition, en, visual, darija, tamazight) =>
+    ({ title, art, duration, transition, en, visual, lines: { darija, tamazight } });
+
+  S.SAMPLE_SCENES = [
+    scene('The old tale', 'peaks', 6, 'fade', 'In the Atlas mountains there is a very old tale.',
+      'Slow drone shot over snowy Atlas peaks at dawn',
+      L('ف جبال الأطلس، كاينة حكاية قديمة بزاف.', 'F jbal l-aṭlas, kayna ḥkaya qdima bzzaf.'),
+      L('ݣ إدورار ن وطلس، تلا يات تنفوست تاقبورت.', 'G idurar n waṭlas, tlla yat tanfust taqburt.')),
+    scene('Isli and Tislit', 'meet', 6, 'zoom', 'A young man and a young woman loved each other.',
+      'Two silhouettes under an argan tree, golden hour',
+      L('كان واحد الولد وواحد البنت، كيبغيو بعضياتهم.', 'Kan waḥed l-weld u waḥed l-bent, kaybghiw bɛḍiyathom.'),
+      L('يان وسلي د يات تسليت، مياران س ؤول.', 'Yan usli d yat teslit, myiran s wul.')),
+    scene('The families refuse', 'apart', 5, 'cut', 'But their families would not accept it.',
+      'Two villages facing each other across a valley',
+      L('ولكن العائلات ديالهم ما بغاوش.', 'Walakin l-ɛa2ilat dyalhom ma bghawch.'),
+      L('مشان تيوجيوين نسن ور رينت.', 'Macan tiwjiwin nsen ur rint.')),
+    scene('Night of tears', 'night', 6, 'fade', 'They wept and wept, night and day.',
+      'Crescent moon, two lone figures far apart',
+      L('بكاو وبكاو، الليل والنهار.', 'Bkaw u bkaw, l-lil u n-nhar.'),
+      L('آلان، آلان، إيض د واس.', 'Allan, allan, iḍ d wass.')),
+    scene('Two lakes', 'lakes', 7, 'zoom', 'From their tears two lakes were born: Isli and Tislit.',
+      'Aerial view of twin turquoise lakes near Imilchil',
+      L('ومن دموعهم تزادو جوج ضايات: إيسلي وتيسليت.', 'U men dmuɛhom tzadu juj ḍayat: Isli u Tislit.'),
+      L('زݣ إمطاون نسن، لولانت سنات تݣلمامين: إسلي د تسليت.', 'Zg imeṭṭawen nsen, lulant snat tgelmamin: Isli d Teslit.'))
+  ];
+
+  S.uid = () => Math.random().toString(36).slice(2, 9);
+  S.withIds = scenes => scenes.map(s => Object.assign(JSON.parse(JSON.stringify(s)), { id: S.uid() }));
+  S.sampleProject = () => ({
+    id: S.uid(), name: 'Isli and Tislit · إيسلي وتيسليت', updated: Date.now(),
+    idea: 'The Imilchil legend of two lovers whose tears became two lakes.',
+    lang: 'darija', script: 'arab', voice: 'storyteller', ratio: '16:9', music: 'lotar',
+    musicVol: 0.35, voiceOn: true, musicOn: true, subsOn: true, scenes: S.withIds(S.SAMPLE_SCENES)
+  });
+})(window.Studio);
+</script>
+<script>
+/* ===== core/tifinagh.js ===== */
+/* Latin → IRCAM Neo-Tifinagh transliteration. Rule-based, so it handles spelling, not grammar. */
+(function (S) {
+  const pairs = { ch: 'ⵛ', sh: 'ⵛ', kh: 'ⵅ', gh: 'ⵖ', ou: 'ⵓ' };
+  const one = { a:'ⴰ', b:'ⴱ', c:'ⵛ', d:'ⴷ', 'ḍ':'ⴹ', e:'ⴻ', f:'ⴼ', g:'ⴳ', 'ǧ':'ⴷⵊ', h:'ⵀ', 'ḥ':'ⵃ', i:'ⵉ', j:'ⵊ', k:'ⴽ',
+    l:'ⵍ', m:'ⵎ', n:'ⵏ', o:'ⵓ', p:'ⴱ', q:'ⵇ', r:'ⵔ', 'ṛ':'ⵕ', s:'ⵙ', 'ṣ':'ⵚ', t:'ⵜ', 'ṭ':'ⵟ', u:'ⵓ', v:'ⴼ', w:'ⵡ',
+    x:'ⵅ', y:'ⵢ', z:'ⵣ', 'ẓ':'ⵥ', 'ɣ':'ⵖ', 'ɛ':'ⵄ', '3':'ⵄ', '7':'ⵃ', '9':'ⵇ', '2':'ⴻ' };
+  S.toTifinagh = function (latin) {
+    const t = latin.normalize('NFC').toLowerCase().replace(/-/g, ' ');
+    let out = '';
+    for (let i = 0; i < t.length; i++) {
+      const two = t.slice(i, i + 2);
+      if (pairs[two]) { out += pairs[two]; i++; } else out += one[t[i]] ?? t[i];
+    }
+    return out;
+  };
+  S.lineText = function (scene, lang, script) {
+    const l = scene.lines[lang];
+    if (script === 'arab') return l.ar;
+    if (script === 'latin') return l.la;
+    return S.toTifinagh(l.la);
+  };
+})(window.Studio);
+</script>
+<script>
+/* ===== core/ai.js ===== */
+/* ───────────── API INTEGRATION HOOKS ─────────────
+   Every call that should reach a real model lives in this file. Each returns a Promise, so
+   swapping the mock body for a fetch() to your own backend needs no UI change.
+   Keep API keys on the server, never in this front end. */
+(function (S) {
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+
+  const BEATS = [
+    { art: 'village', en: 'One morning, in a small village, the story begins.',
+      darija: ['واحد الصباح، ف دوار صغير، بدات الحكاية.', 'Waḥed ṣ-ṣbaḥ, f duwwar ṣghir, bdat l-ḥkaya.'],
+      tamazight: ['يان ؤصبحي، ݣ يان ؤدشار مزيين، تبدا تنفوست.', 'Yan ṣṣbaḥ, g yan udcar mẓẓiyn, tebda tanfust.'] },
+    { art: 'peaks', en: 'The road to the mountain was long.',
+      darija: ['الطريق للجبل كانت طويلة.', 'Ṭ-ṭriq l-jbel kant ṭwila.'],
+      tamazight: ['أبريد س أدرار إغزيف.', 'Abrid s adrar iɣzzif.'] },
+    { art: 'meet', en: 'Under the old tree, they met.',
+      darija: ['تحت الشجرة القديمة، تلاقاو.', 'Teḥt ch-chajra l-qdima, tlaqaw.'],
+      tamazight: ['دّاو تسكلا تاقبورت، مساݣارن.', 'Ddaw tsekla taqburt, msagaren.'] },
+    { art: 'apart', en: 'Then came a hard day.',
+      darija: ['ومن بعد جا نهار صعيب.', 'U men beɛd ja nhar ṣɛib.'],
+      tamazight: ['دفير أيان، يوشكا د ياون واس إقسحن.', 'Deffir ayan, yuska d yan wass iqqsḥen.'] },
+    { art: 'night', en: 'At night, nobody slept.',
+      darija: ['ف الليل، حتى واحد ما نعس.', 'F l-lil, ḥta waḥed ma nɛes.'],
+      tamazight: ['ݣ ييض، أور إݣن يان.', 'G yiḍ, ur igin yan.'] },
+    { art: 'lakes', en: 'And the story is still told today.',
+      darija: ['وحتى لليوم، الناس كيعاودو هاد الحكاية.', 'U ḥta l-lyum, n-nas kayɛawdu had l-ḥkaya.'],
+      tamazight: ['أرد أسا، ميدن أر تّينين تنفوست أد.', 'Ard assa, midden ar ttinin tanfust ad.'] }
+  ];
+
+  S.ai = {
+    async generateScript({ idea, count, onStep }) {
+      // TODO: Connect AI Video/TTS API here (LLM script writer).
+      //   POST /api/script { idea, lang, count } → [{ title, en, visual, lines:{darija,tamazight} }]
+      for (const step of ['Reading your idea', 'Splitting into scenes', 'Writing narration']) {
+        onStep?.(step); await wait(450);
+      }
+      // Mock: stock narration. The idea only feeds the visual prompts.
+      return S.withIds(Array.from({ length: count }, (_, i) => {
+        const b = BEATS[count === 1 ? 0 : Math.round(i * (BEATS.length - 1) / (count - 1))];
+        return { title: 'Scene ' + (i + 1), art: b.art, duration: 5, transition: i ? 'fade' : 'cut', en: b.en,
+          visual: `${S.ART[b.art]}, for the idea: ${idea}`,
+          lines: { darija: { ar: b.darija[0], la: b.darija[1] }, tamazight: { ar: b.tamazight[0], la: b.tamazight[1] } } };
+      }));
+    },
+
+    async generateVisual(scene) {
+      // TODO: Connect AI Video/TTS API here (image / video model).
+      //   POST /api/visual { prompt: scene.visual, ratio } → { url }
+      await wait(600);
+      const keys = Object.keys(S.ART);
+      return { art: keys[(keys.indexOf(scene.art) + 1) % keys.length] };
+    },
+
+    speak(text, { voice, lang, script }) {
+      // TODO: Connect AI Video/TTS API here (Darija / Tamazight speech).
+      //   POST /api/tts { text, lang, style: voice.id } → audio URL; play it and time the scene to it.
+      // Mock: the browser's own Arabic voice, if the device has one. It cannot speak Tamazight properly.
+      const synth = window.speechSynthesis;
+      if (!synth || lang !== 'darija' || script !== 'arab') return false;
+      const v = synth.getVoices().find(x => x.lang.startsWith('ar'));
+      if (!v) return false;
+      const u = new SpeechSynthesisUtterance(text);
+      u.voice = v; u.lang = v.lang; u.rate = voice.rate; u.pitch = voice.pitch;
+      synth.cancel(); synth.speak(u);
+      return true;
+    },
+    stopSpeaking() { window.speechSynthesis?.cancel(); },
+
+    async renderMovie(project, resolution, onProgress, signal) {
+      // TODO: Connect AI Video/TTS API here (server-side render queue).
+      //   POST /api/render { project, resolution } → { jobId }; poll /api/render/:jobId
+      const stages = ['Generating voiceover', 'Rendering scenes', 'Mixing audio', 'Burning subtitles', 'Encoding MP4'];
+      const speed = { '720p': 45, '1080p': 65, '4K': 110 }[resolution];
+      for (let p = 0; p <= 100; p += 2) {
+        if (signal.cancelled) return false;
+        onProgress(p, stages[Math.min(stages.length - 1, Math.floor(p / 20))]);
+        await wait(speed);
+      }
+      return true;
+    }
+  };
+})(window.Studio);
+</script>
+<script>
+/* ===== core/audio.js ===== */
+/* Built-in music: synthesized live with WebAudio, so there are no sample files or licences.
+   These are placeholders in the spirit of each style, not recordings of the instruments. */
+(function (S) {
+  let ctx, master, timer, step = 0, current;
+  const scale = [220, 246.94, 293.66, 329.63, 392, 440, 493.88];
+
+  function tone(freq, at, len, type, vol, attack = 0.01) {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, at);
+    g.gain.exponentialRampToValueAtTime(vol, at + attack);
+    g.gain.exponentialRampToValueAtTime(0.0001, at + len);
+    o.connect(g).connect(master); o.start(at); o.stop(at + len + 0.05);
+  }
+  const patterns = {
+    ahidous(t, i) {
+      if ([0, 3, 4, 6].includes(i % 8)) tone(i % 8 ? 110 : 75, t, 0.18, 'triangle', 0.9);
+      if (i % 16 === 0) tone(146.83, t, 3.6, 'sawtooth', 0.07, 0.8);
+    },
+    lotar(t, i) {
+      const line = [0, 2, 3, 2, 4, 3, 2, 0, 5, 4, 3, 4, 2, 0, 2, -1];
+      const n = line[i % 16]; if (n >= 0) tone(scale[n], t, 0.5, 'triangle', 0.45);
+      if (i % 8 === 0) tone(110, t, 1.6, 'sine', 0.3, 0.05);
+    },
+    guembri(t, i) {
+      const line = [110, 0, 110, 146.83, 0, 98, 110, 0];
+      const f = line[i % 8]; if (f) tone(f, t, 0.3, 'sawtooth', 0.22);
+      if (i % 2) tone(1800, t, 0.04, 'square', 0.04);
+    },
+    cinema(t, i) {
+      if (i % 12) return;
+      const chords = [[110, 164.81, 261.63], [87.31, 174.61, 220], [98, 146.83, 246.94]];
+      chords[(i / 12) % 3].forEach(f => tone(f, t, 3.8, 'triangle', 0.22, 1.2));
+    }
+  };
+
+  S.music = {
+    start(id, vol) {
+      S.music.stop();
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC || !patterns[id]) return;
+      ctx = ctx || new AC(); ctx.resume?.();
+      master = ctx.createGain(); master.gain.value = vol; master.connect(ctx.destination);
+      current = id; step = 0;
+      let next = ctx.currentTime + 0.05;
+      timer = setInterval(() => {
+        while (next < ctx.currentTime + 0.3) { patterns[current](next, step++); next += 0.3; }
+      }, 100);
+    },
+    volume(v) { if (master) master.gain.value = v; },
+    stop() { clearInterval(timer); timer = null; if (master) { master.disconnect(); master = null; } }
+  };
+})(window.Studio);
+</script>
+<script>
+/* ===== core/art.js ===== */
+/* Placeholder scene artwork drawn on canvas. Replaced by generated video once the visual API is wired. */
+(function (S) {
+  const SKY = { peaks: ['#2b3a6b', '#f0a46c'], village: ['#4a86b8', '#f4d9a0'], meet: ['#8a3b5c', '#f6b352'],
+    apart: ['#3d3a52', '#c0705a'], night: ['#070b24', '#27356e'], lakes: ['#5aa9d6', '#e8efe0'] };
+
+  S.drawArt = function (g, art, W, H, t) {
+    const poly = (pts, fill) => { g.beginPath(); pts.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](x * W, y * H)); g.closePath(); g.fillStyle = fill; g.fill(); };
+    const m = Math.min(W, H);
+    const dot = (x, y, r, fill) => { g.beginPath(); g.arc(x * W, y * H, r * m, 0, 7); g.fillStyle = fill; g.fill(); };
+    const person = (x, y, c) => { dot(x, y - 0.075, 0.022, c); poly([[x - 0.02 * m / W, y - 0.055], [x + 0.02 * m / W, y - 0.055], [x + 0.045 * m / W, y + 0.05], [x - 0.045 * m / W, y + 0.05]], c); };
+    const sky = g.createLinearGradient(0, 0, 0, H);
+    sky.addColorStop(0, SKY[art][0]); sky.addColorStop(0.75, SKY[art][1]);
+    g.fillStyle = sky; g.fillRect(0, 0, W, H);
+
+    if (art === 'night') {
+      for (let i = 0; i < 70; i++) dot((i * 0.6180339) % 1, (i * 0.3819) % 0.55, 0.0025 + 0.0015 * Math.sin(t * 2 + i) ** 2, '#fff');
+      dot(0.76, 0.18, 0.07, '#f5edc9'); dot(0.76 + 0.03 * m / W, 0.165, 0.065, '#111a44');
+    } else dot(art === 'meet' ? 0.3 : 0.72, art === 'meet' ? 0.5 : 0.24, 0.085, '#ffe2a8');
+
+    const far = art === 'night' ? '#1b2552' : '#6d5a7a';
+    poly([[0, .66], [.17, .38], [.31, .57], [.52, .28], [.73, .58], [.86, .42], [1, .6], [1, 1], [0, 1]], far);
+    poly([[.455, .37], [.52, .28], [.588, .378], [.55, .36], [.52, .39], [.49, .36]], '#eef1f8');
+    const ground = { night: '#0c1130', lakes: '#8a7a4c' }[art] || '#7a3b2a';
+    poly([[0, .74], [.22, .66], [.48, .75], [.74, .65], [1, .72], [1, 1], [0, 1]], ground);
+
+    const house = (x, y, w, h, c) => {
+      poly([[x, y], [x + w, y], [x + w, y - h], [x, y - h]], c);
+      for (let i = 0; i < 4; i++) poly([[x + w * i / 4, y - h], [x + w * (i + .5) / 4, y - h - .022], [x + w * (i + .5) / 4, y - h]], c);
+      poly([[x + w * .38, y - h * .65], [x + w * .62, y - h * .65], [x + w * .62, y - h * .38], [x + w * .38, y - h * .38]], '#2a130d');
+    };
+    if (art === 'village') [[.1, .8, .13, .12], [.22, .83, .1, .19], [.34, .81, .16, .1], [.6, .79, .12, .15], [.73, .82, .15, .11]].forEach(h => house(...h, '#b9603a'));
+    if (art === 'apart') { house(.05, .76, .15, .14, '#a8522f'); house(.8, .75, .15, .14, '#a8522f'); person(.34, .83, '#1d0f12'); person(.66, .83, '#1d0f12'); }
+    if (art === 'meet') {
+      poly([[.69, .86], [.72, .6], [.745, .86]], '#2b140f');
+      [[.7, .56, .1], [.78, .6, .085], [.65, .62, .075], [.73, .49, .08]].forEach(d => dot(d[0], d[1], d[2], '#2f4a2c'));
+      person(.44, .84, '#1d0f12'); person(.54, .84, '#3a1220');
+    }
+    if (art === 'night') { person(.2, .82, '#e9e4ff'); person(.8, .81, '#e9e4ff'); }
+    if (art === 'lakes') [[.3, .82, .2], [.71, .84, .23]].forEach(([x, y, r], i) => {
+      g.beginPath(); g.ellipse(x * W, y * H, r * W, .065 * H, 0, 0, 7); g.fillStyle = '#14848f'; g.fill();
+      g.strokeStyle = '#bfeee9'; g.lineWidth = Math.max(1, H * .004);
+      for (let k = -1; k < 2; k++) { const dx = Math.sin(t + k + i) * .02; g.beginPath(); g.moveTo((x - r * .4 + dx) * W, (y + k * .02) * H); g.lineTo((x + r * .2 + dx) * W, (y + k * .02) * H); g.stroke(); }
+    });
+    // Amazigh weave band
+    const s = m * .035;
+    for (let x = 0, i = 0; x < W; x += s, i++) { g.fillStyle = i % 2 ? '#e8b04b' : '#a32d22'; g.beginPath(); g.moveTo(x, H); g.lineTo(x + s / 2, H - s * .6); g.lineTo(x + s, H); g.fill(); }
+  };
+})(window.Studio);
+</script>
+<script>
+/* ===== core/store.js ===== */
+/* App state + drafts. Drafts live in this browser only (localStorage).
+   TODO: replace load/persist with your backend or database for accounts and sync. */
+(function (S) {
+  const KEY = 'atlas-studio-v1';
+  const listeners = [];
+  let data;
+  try { data = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+  if (!data?.projects?.length) { const p = S.sampleProject(); data = { projects: [p], currentId: p.id }; }
+
+  S.ui = { time: 0, playing: false, selected: null };
+  S.store = {
+    get projects() { return data.projects; },
+    get project() { return data.projects.find(p => p.id === data.currentId) || data.projects[0]; },
+    subscribe(fn) { listeners.push(fn); },
+    emit() { listeners.forEach(fn => fn()); },
+    persist() { try { localStorage.setItem(KEY, JSON.stringify(data)); return true; } catch (e) { return false; } },
+    update(mutator) { const p = S.store.project; mutator(p); p.updated = Date.now(); S.store.persist(); S.store.emit(); },
+    open(id) { data.currentId = id; S.store.persist(); },
+    add(p) { data.projects.unshift(p); data.currentId = p.id; S.store.persist(); },
+    remove(id) {
+      data.projects = data.projects.filter(p => p.id !== id);
+      if (!data.projects.length) data.projects = [S.sampleProject()];
+      if (!data.projects.some(p => p.id === data.currentId)) data.currentId = data.projects[0].id;
+      S.store.persist();
+    }
+  };
+
+  S.total = p => p.scenes.reduce((a, s) => a + s.duration, 0);
+  S.startOf = (p, i) => p.scenes.slice(0, i).reduce((a, s) => a + s.duration, 0);
+  S.sceneAt = (p, t) => {
+    let start = 0;
+    for (let i = 0; i < p.scenes.length; i++) {
+      if (t < start + p.scenes[i].duration || i === p.scenes.length - 1) return { scene: p.scenes[i], index: i, local: t - start, start };
+      start += p.scenes[i].duration;
+    }
+  };
+  S.clock = t => `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+  S.esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  S.$ = id => document.getElementById(id);
+  S.seg = (name, options, value) => `<div class="seg" role="group">${Object.entries(options).map(([k, v]) =>
+    `<button data-act="${name}" data-val="${k}" aria-pressed="${k === value}">${v}</button>`).join('')}</div>`;
+})(window.Studio);
+</script>
+<script>
+/* ===== components/ScriptGenerator.js ===== */
+/* Idea + language + length → scenes. */
+(function (S) {
+  let root, busy = false;
+  S.ScriptGenerator = {
+    mount(el) {
+      root = el;
+      el.innerHTML = `
+        <h2>Script <span lang="ar">السيناريو</span></h2>
+        <label for="idea">Your story idea · الفكرة</label>
+        <textarea id="idea" rows="3" dir="auto" placeholder="A shepherd finds a map to a hidden spring…"></textarea>
+        <div class="row">
+          <label class="inline" for="count">Scenes <select id="count">${[3, 4, 5, 6].map(n => `<option${n === 5 ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
+          <button class="primary" id="gen">Generate script</button>
+        </div>
+        <p class="hint" id="gen-status" aria-live="polite">Demo writer: returns stock lines until a model is connected.</p>`;
+      S.$('gen').onclick = async () => {
+        const idea = S.$('idea').value.trim();
+        if (!idea) { S.$('gen-status').textContent = 'Type a story idea first.'; S.$('idea').focus(); return; }
+        if (busy) return;
+        busy = true; S.$('gen').disabled = true;
+        const p = S.store.project;
+        const scenes = await S.ai.generateScript({ idea, count: +S.$('count').value, onStep: m => S.$('gen-status').textContent = m + '…' });
+        // A new project, so generating never overwrites earlier work.
+        S.player.stop();
+        S.store.add(Object.assign({}, p, { id: S.uid(), name: idea.slice(0, 40), idea, scenes, updated: Date.now() }));
+        S.ui.time = 0; S.ui.selected = null;
+        busy = false; S.$('gen').disabled = false;
+        S.store.emit();
+        S.$('gen-status').textContent = 'Saved as a new project. Your earlier draft is in My projects.';
+      };
+    },
+    render() {
+      const box = S.$('idea');
+      if (document.activeElement !== box) box.value = S.store.project.idea || '';
+    }
+  };
+})(window.Studio);
+</script>
+<script>
+/* ===== components/SceneCard.js ===== */
+/* One storyboard card. SceneCard(scene) returns HTML; SceneList handles its events. */
+(function (S) {
+  S.SceneCard = function (scene, i, p) {
+    const field = p.script === 'arab' ? 'ar' : 'la';
+    return `<article class="card ${S.ui.selected === scene.id ? 'sel' : ''}" data-id="${scene.id}">
+      <header>
+        <button class="thumb" data-act="goto" aria-label="Preview scene ${i + 1}"><canvas width="192" height="108" data-art="${scene.art}"></canvas></button>
+        <div><b>${i + 1}. ${S.esc(scene.title)}</b><small>${scene.duration.toFixed(1)}s · ${S.ART[scene.art]}</small></div>
+      </header>
+      <textarea id="line-${scene.id}-${p.lang}-${field}" data-field="${field}" rows="2" dir="${field === 'ar' ? 'rtl' : 'ltr'}" aria-label="Narration, scene ${i + 1}">${S.esc(scene.lines[p.lang][field])}</textarea>
+      ${p.script === 'tfng' ? `<p class="tfng" data-tfng>${S.esc(S.toTifinagh(scene.lines[p.lang].la))}</p>` : ''}
+      <p class="en">${S.esc(scene.en)}</p>
+      <details><summary>Visual prompt</summary>
+        <textarea id="vis-${scene.id}" data-field="visual" rows="2" dir="auto" aria-label="Visual prompt">${S.esc(scene.visual)}</textarea>
+        <button data-act="regen">Regenerate picture</button>
+      </details>
+    </article>`;
+  };
+
+  let root;
+  S.SceneList = {
+    mount(el) {
+      root = el;
+      el.addEventListener('click', async e => {
+        const btn = e.target.closest('[data-act]'); if (!btn) return;
+        const id = btn.closest('.card').dataset.id, p = S.store.project;
+        const i = p.scenes.findIndex(s => s.id === id);
+        if (btn.dataset.act === 'goto') { S.ui.selected = id; S.player.seek(S.startOf(p, i) + 1); S.store.emit(); }
+        if (btn.dataset.act === 'regen') {
+          btn.disabled = true; btn.textContent = 'Generating…';
+          const { art } = await S.ai.generateVisual(p.scenes[i]);
+          S.store.update(pr => { const s = pr.scenes.find(x => x.id === id); if (s) s.art = art; });
+        }
+      });
+      // Edits save as you type without re-rendering, so the cursor stays put.
+      el.addEventListener('input', e => {
+        const f = e.target.dataset.field; if (!f) return;
+        const card = e.target.closest('.card'), p = S.store.project;
+        const scene = p.scenes.find(s => s.id === card.dataset.id);
+        if (f === 'visual') scene.visual = e.target.value; else scene.lines[p.lang][f] = e.target.value;
+        const tf = card.querySelector('[data-tfng]'); if (tf) tf.textContent = S.toTifinagh(scene.lines[p.lang].la);
+        p.updated = Date.now(); S.store.persist(); S.player.draw(); S.TimelineEditor.render();
+      });
+    },
+    render() {
+      const p = S.store.project;
+      const open = new Set([...root.querySelectorAll('details[open]')].map(d => d.closest('.card').dataset.id));
+      root.innerHTML = p.scenes.map((s, i) => S.SceneCard(s, i, p)).join('');
+      root.querySelectorAll('.card').forEach(c => { if (open.has(c.dataset.id)) c.querySelector('details').open = true; });
+      root.querySelectorAll('canvas[data-art]').forEach(c => S.drawArt(c.getContext('2d'), c.dataset.art, c.width, c.height, 0));
+    }
+  };
+})(window.Studio);
+</script>
+<script>
+/* ===== components/PreviewPlayer.js ===== */
+/* Canvas preview: artwork, transitions, burned-in subtitles, transport. */
+(function (S) {
+  let canvas, g, raf, last, spoken;
+
+  function wrap(text, max) {
+    const words = text.split(' '), lines = [''];
+    words.forEach(w => {
+      const trial = (lines[lines.length - 1] + ' ' + w).trim();
+      if (g.measureText(trial).width > max && lines[lines.length - 1]) lines.push(w); else lines[lines.length - 1] = trial;
+    });
+    return lines;
+  }
+
+  function subtitle(p, scene, W, H) {
+    const text = S.lineText(scene, p.lang, p.script);
+    const size = Math.round(Math.min(W, H) * 0.052);
+    g.font = `700 ${size}px ${p.script === 'tfng' ? '"Noto Sans Tifinagh"' : '"Cairo"'}, sans-serif`;
+    g.direction = p.script === 'arab' ? 'rtl' : 'ltr';
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    const lines = wrap(text, W * 0.86), lh = size * 1.55;
+    const bottom = H - Math.min(W, H) * 0.09;
+    lines.forEach((ln, i) => {
+      const y = bottom - (lines.length - 1 - i) * lh, w = g.measureText(ln).width + size;
+      g.fillStyle = 'rgba(12,8,6,.72)'; g.fillRect(W / 2 - w / 2, y - lh / 2, w, lh);
+      g.fillStyle = '#fff7e6'; g.fillText(ln, W / 2, y);
+    });
+  }
+
+  function paint(art, W, H, t, alpha, scale) {
+    g.save(); g.globalAlpha = alpha;
+    g.translate(W / 2, H / 2); g.scale(scale, scale); g.translate(-W / 2, -H / 2);
+    S.drawArt(g, art, W, H, t); g.restore();
+  }
+
+  function draw() {
+    const p = S.store.project;
+    const [W, H] = S.RATIOS[p.ratio];
+    if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; canvas.dataset.ratio = p.ratio; }
+    const { scene, index, local } = S.sceneAt(p, S.ui.time);
+    const k = Math.min(1, local / 0.8);
+    g.clearRect(0, 0, W, H);
+    const moving = S.ui.playing && scene.transition !== 'cut' && index > 0 && k < 1;
+    if (moving) paint(p.scenes[index - 1].art, W, H, S.ui.time, 1, 1);
+    paint(scene.art, W, H, S.ui.time, moving ? k : 1, moving && scene.transition === 'zoom' ? 1.35 - 0.35 * k : 1);
+    if (p.subsOn) subtitle(p, scene, W, H);
+    const total = S.total(p);
+    S.$('clock').textContent = `${S.clock(S.ui.time)} / ${S.clock(total)}`;
+    S.$('seek').max = total; S.$('seek').value = S.ui.time;
+    const head = S.$('playhead'); if (head) head.style.left = (S.ui.time / total * 100) + '%';
+    if (S.ui.playing && p.voiceOn && spoken !== scene.id) {
+      spoken = scene.id;
+      S.ai.speak(S.lineText(scene, p.lang, 'arab'), { voice: S.VOICES.find(v => v.id === p.voice), lang: p.lang, script: 'arab' });
+    }
+  }
+
+  function tick(now) {
+    if (!S.ui.playing) return;
+    S.ui.time += Math.min(0.1, (now - last) / 1000); last = now;
+    const total = S.total(S.store.project);
+    if (S.ui.time >= total) { S.ui.time = total; S.player.stop(); return; }
+    draw(); raf = requestAnimationFrame(tick);
+  }
+
+  S.player = {
+    draw,
+    play() {
+      const p = S.store.project;
+      if (S.ui.time >= S.total(p) - 0.05) S.ui.time = 0;
+      S.ui.playing = true; spoken = null; last = performance.now();
+      if (p.musicOn) S.music.start(p.music, p.musicVol);
+      S.$('play').textContent = '❚❚ Pause';
+      raf = requestAnimationFrame(tick);
+    },
+    stop() {
+      S.ui.playing = false; cancelAnimationFrame(raf); S.music.stop(); S.ai.stopSpeaking();
+      S.$('play').textContent = '▶ Play'; draw();
+    },
+    seek(t) { S.ui.time = Math.max(0, Math.min(t, S.total(S.store.project))); spoken = null; draw(); }
+  };
+
+  S.PreviewPlayer = {
+    mount(el) {
+      el.innerHTML = `
+        <div class="stage"><canvas id="screen" aria-label="Film preview"></canvas></div>
+        <div class="transport">
+          <button class="primary" id="play">▶ Play</button>
+          <input type="range" id="seek" min="0" step="0.1" aria-label="Seek">
+          <output id="clock"></output>
+        </div>
+        <div class="row" id="preview-opts"></div>`;
+      canvas = S.$('screen'); g = canvas.getContext('2d');
+      S.$('play').onclick = () => S.ui.playing ? S.player.stop() : S.player.play();
+      S.$('seek').oninput = e => S.player.seek(+e.target.value);
+      S.$('preview-opts').onclick = e => {
+        const b = e.target.closest('[data-act]'); if (!b) return;
+        S.store.update(p => { if (b.dataset.act === 'script') { p.script = b.dataset.val; p.subsOn = true; } else p.subsOn = !p.subsOn; });
+      };
+    },
+    render() {
+      const p = S.store.project;
+      S.$('preview-opts').innerHTML = `<span class="label">Subtitles</span>${S.seg('script', S.SCRIPTS, p.script)}
+        <button data-act="subs" aria-pressed="${p.subsOn}">${p.subsOn ? 'On' : 'Off'}</button>`;
+      S.ui.time = Math.min(S.ui.time, S.total(p));
+      draw();
+    }
+  };
+})(window.Studio);
+</script>
+<script>
+/* ===== components/VoiceoverPanel.js ===== */
+/* Narration language, voice style, and the music bed. */
+(function (S) {
+  let root;
+  S.VoiceoverPanel = {
+    mount(el) {
+      root = el;
+      el.addEventListener('click', e => {
+        const b = e.target.closest('[data-act]'); if (!b) return;
+        const { act, val } = b.dataset;
+        if (act === 'sample') {
+          const p = S.store.project, sc = S.sceneAt(p, S.ui.time).scene;
+          const ok = S.ai.speak(sc.lines[p.lang].ar, { voice: S.VOICES.find(v => v.id === p.voice), lang: p.lang, script: 'arab' });
+          S.$('voice-note').textContent = ok ? 'Playing with your device’s Arabic voice. Real voice styles need a speech API.'
+            : p.lang === 'tamazight' ? 'No Tamazight voice yet. Connect a speech API to hear this.' : 'This device has no Arabic voice. Connect a speech API to hear this.';
+          return;
+        }
+        S.player.stop();
+        S.store.update(p => { p[act] = val; if (act === 'music') p.musicOn = val !== 'none'; });
+        if (act === 'music' && val !== 'none') { const p = S.store.project; S.music.start(val, p.musicVol); clearTimeout(root._t); root._t = setTimeout(() => { if (!S.ui.playing) S.music.stop(); }, 4000); }
+      });
+      el.addEventListener('input', e => {
+        if (e.target.id !== 'vol') return;
+        const p = S.store.project; p.musicVol = +e.target.value; S.store.persist(); S.music.volume(p.musicVol);
+      });
+    },
+    render() {
+      const p = S.store.project;
+      root.innerHTML = `
+        <h2>Voice &amp; sound <span lang="ar">الصوت</span></h2>
+        <span class="label">Narration language</span>${S.seg('lang', S.LANGS, p.lang)}
+        <span class="label">Voice style</span>
+        <div class="choices">${S.VOICES.map(v => `<button data-act="voice" data-val="${v.id}" aria-pressed="${v.id === p.voice}"><b>${v.name}</b><span lang="ar">${v.ar}</span><small>${v.note}</small></button>`).join('')}</div>
+        <button data-act="sample">Hear this scene</button>
+        <p class="hint" id="voice-note" aria-live="polite"></p>
+        <span class="label">Background music</span>
+        <div class="choices">${S.MUSIC.map(m => `<button data-act="music" data-val="${m.id}" aria-pressed="${m.id === p.music}"><b>${m.name}</b><span lang="ar">${m.ar}</span><small>${m.note}</small></button>`).join('')}</div>
+        <label class="inline" for="vol">Music volume <input type="range" id="vol" min="0.02" max="0.8" step="0.02" value="${p.musicVol}"></label>`;
+    }
+  };
+})(window.Studio);
+</script>
+<script>
+/* ===== components/TimelineEditor.js ===== */
+/* Four tracks, drag to reorder, trim handle, split at playhead, transitions, aspect ratio. */
+(function (S) {
+  let root, drag;
+  const sel = () => S.store.project.scenes.findIndex(s => s.id === S.ui.selected);
+  const move = (from, to) => S.store.update(p => { if (to >= 0 && to < p.scenes.length) p.scenes.splice(to, 0, p.scenes.splice(from, 1)[0]); });
+  const trim = (id, d) => S.store.update(p => { const s = p.scenes.find(x => x.id === id); s.duration = Math.round(Math.max(1, Math.min(20, d)) * 10) / 10; });
+
+  function split() {
+    const p = S.store.project, { scene, index, local } = S.sceneAt(p, S.ui.time);
+    if (local < 1 || scene.duration - local < 1) return S.TimelineEditor.note('Move the playhead at least 1s inside a clip, then split.');
+    const a = Math.round(local * 10) / 10;
+    S.store.update(pr => {
+      const copy = Object.assign(JSON.parse(JSON.stringify(scene)), { id: S.uid(), title: scene.title + ' (b)', transition: 'cut', duration: Math.round((scene.duration - a) * 10) / 10 });
+      pr.scenes[index].duration = a; pr.scenes.splice(index + 1, 0, copy);
+    });
+  }
+
+  S.TimelineEditor = {
+    note(m) { S.$('tl-note').textContent = m; },
+    mount(el) {
+      root = el;
+      el.innerHTML = `<div class="tl-head"><h2>Timeline <span lang="ar">المونتاج</span></h2><div class="row" id="tl-tools"></div></div>
+        <div class="tl-scroll"><div id="tl-tracks"></div></div><p class="hint" id="tl-note" aria-live="polite"></p>`;
+
+      el.addEventListener('click', e => {
+        const b = e.target.closest('[data-act]'); if (!b) return;
+        const { act, val } = b.dataset, i = sel(), p = S.store.project;
+        S.TimelineEditor.note('');
+        if (act === 'ratio') S.store.update(pr => pr.ratio = val);
+        else if (act === 'toggle') { S.player.stop(); S.store.update(pr => pr[val] = !pr[val]); }
+        else if (act === 'split') split();
+        else if (i < 0) S.TimelineEditor.note('Select a clip first.');
+        else if (act === 'left') move(i, i - 1);
+        else if (act === 'right') move(i, i + 1);
+        else if (act === 'shorter') trim(S.ui.selected, p.scenes[i].duration - 0.5);
+        else if (act === 'longer') trim(S.ui.selected, p.scenes[i].duration + 0.5);
+        else if (act === 'trans') S.store.update(pr => pr.scenes[i].transition = val);
+        else if (act === 'del') {
+          if (p.scenes.length === 1) return S.TimelineEditor.note('A film needs at least one clip.');
+          S.store.update(pr => pr.scenes.splice(i, 1));
+        }
+      });
+
+      // Pointer events cover mouse and touch: drag a clip to reorder, drag its edge to trim.
+      const tracks = S.$('tl-tracks');
+      tracks.addEventListener('pointerdown', e => {
+        const clip = e.target.closest('.clip[data-id]');
+        if (!clip) {
+          const lane = e.target.closest('.lane'); if (!lane) return;
+          const r = lane.getBoundingClientRect();
+          S.player.seek((e.clientX - r.left) / r.width * S.total(S.store.project));
+          return;
+        }
+        const p = S.store.project;
+        drag = { id: clip.dataset.id, x: e.clientX, clip, trimming: !!e.target.closest('.handle'),
+          duration: p.scenes.find(s => s.id === clip.dataset.id).duration, pxPerSec: clip.parentElement.clientWidth / S.total(p) };
+        tracks.setPointerCapture(e.pointerId);
+      });
+      tracks.addEventListener('pointermove', e => {
+        if (!drag) return;
+        const dx = e.clientX - drag.x;
+        if (drag.trimming) S.TimelineEditor.note(`Length: ${Math.max(1, Math.min(20, drag.duration + dx / drag.pxPerSec)).toFixed(1)}s`);
+        else if (Math.abs(dx) > 6) { drag.moved = true; drag.clip.style.transform = `translateX(${dx}px)`; drag.clip.classList.add('dragging'); }
+      });
+      tracks.addEventListener('pointercancel', () => { drag = null; S.TimelineEditor.render(); });
+      tracks.addEventListener('pointerup', e => {
+        if (!drag) return;
+        const d = drag; drag = null;
+        const p = S.store.project, from = p.scenes.findIndex(s => s.id === d.id);
+        S.ui.selected = d.id; S.TimelineEditor.note('');
+        if (d.trimming) return trim(d.id, d.duration + (e.clientX - d.x) / d.pxPerSec);
+        if (d.moved) {
+          const lane = d.clip.parentElement.getBoundingClientRect();
+          const t = (e.clientX - lane.left) / lane.width * S.total(p);
+          return move(from, S.sceneAt(p, Math.max(0, t)).index);
+        }
+        S.player.seek(S.startOf(p, from) + Math.min(1, p.scenes[from].duration / 2));
+        S.store.emit();
+      });
+      tracks.addEventListener('keydown', e => {
+        const clip = e.target.closest('.clip[data-id]');
+        if (clip && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); S.ui.selected = clip.dataset.id; S.store.emit(); S.$('tl-tracks').querySelector(`.video .clip[data-id="${S.ui.selected}"]`).focus(); }
+      });
+    },
+    render() {
+      if (drag) return;
+      const p = S.store.project, total = S.total(p), i = sel(), s = p.scenes[i];
+      S.$('tl-tools').innerHTML = `
+        <span class="group"><button data-act="split">Split at playhead</button>
+          <button data-act="left" ${i < 1 ? 'disabled' : ''} aria-label="Move clip earlier">←</button>
+          <button data-act="right" ${!s || i === p.scenes.length - 1 ? 'disabled' : ''} aria-label="Move clip later">→</button>
+          <button data-act="shorter" ${s ? '' : 'disabled'}>−0.5s</button><button data-act="longer" ${s ? '' : 'disabled'}>+0.5s</button>
+          <button data-act="del" ${s ? '' : 'disabled'}>Delete</button></span>
+        <span class="group"><span class="label">Transition into clip</span>${S.seg('trans', { cut: 'Cut', fade: 'Fade', zoom: 'Zoom' }, s?.transition)}</span>
+        <span class="group"><span class="label">Frame</span>${S.seg('ratio', { '16:9': '16:9', '9:16': '9:16', '1:1': '1:1' }, p.ratio)}</span>`;
+
+      const width = sc => `width:${sc.duration / total * 100}%`;
+      const track = (name, cls, html, key) => `<div class="track ${cls}">
+        ${key ? `<button class="tname" data-act="toggle" data-val="${key}" aria-pressed="${p[key]}">${name}<small>${p[key] ? 'on' : 'off'}</small></button>` : `<span class="tname">${name}</span>`}
+        <div class="lane ${key && !p[key] ? 'muted' : ''}">${html}</div></div>`;
+      const music = S.MUSIC.find(m => m.id === p.music);
+      const voice = S.VOICES.find(v => v.id === p.voice);
+      S.$('tl-tracks').innerHTML =
+        track('Video', 'video', p.scenes.map((sc, k) => `<div class="clip ${sc.id === S.ui.selected ? 'sel' : ''}" data-id="${sc.id}" style="${width(sc)}" tabindex="0" role="button" aria-label="Clip ${k + 1}, ${sc.duration} seconds">
+          <span>${sc.transition === 'cut' ? '' : sc.transition === 'fade' ? '◐ ' : '⊕ '}${k + 1}. ${S.esc(sc.title)}</span><small>${sc.duration.toFixed(1)}s</small><i class="handle" title="Drag to trim"></i></div>`).join('')) +
+        track('Voice', 'voice', p.scenes.map(sc => `<div class="clip" style="${width(sc)}"><span>${voice.name}</span></div>`).join(''), 'voiceOn') +
+        track('Music', 'music', p.music === 'none' ? '' : `<div class="clip" style="width:100%"><span>♪ ${music.name}</span></div>`, 'musicOn') +
+        track('Subs', 'subs', p.scenes.map(sc => `<div class="clip" style="${width(sc)}"><span dir="auto">${S.esc(S.lineText(sc, p.lang, p.script))}</span></div>`).join(''), 'subsOn') +
+        `<div class="rail"><div id="playhead" style="left:${S.ui.time / total * 100}%"></div></div>`;
+    }
+  };
+})(window.Studio);
+</script>
+<script>
+/* ===== components/ExportModal.js ===== */
+(function (S) {
+  let dlg, signal;
+  const RES = { '720p': 'HD · smallest file', '1080p': 'Full HD · recommended', '4K': 'Ultra HD · slowest' };
+  S.ExportModal = {
+    mount(el) {
+      dlg = el;
+      el.addEventListener('close', () => { if (signal) signal.cancelled = true; });
+    },
+    open() {
+      S.player.stop();
+      const p = S.store.project;
+      let res = '1080p';
+      dlg.innerHTML = `<h2>Export movie <span lang="ar">التصدير</span></h2>
+        <p><b dir="auto">${S.esc(p.name)}</b><br><small>${p.scenes.length} clips · ${S.clock(S.total(p))} · ${p.ratio}</small></p>
+        <div class="choices" id="res">${Object.entries(RES).map(([k, v]) => `<button data-res="${k}" aria-pressed="${k === res}"><b>${k}</b><small>${v}</small></button>`).join('')}</div>
+        <progress id="bar" max="100" value="0" hidden></progress>
+        <p class="hint" id="exp-status" aria-live="polite">Rendering is simulated. No video file is produced yet.</p>
+        <div class="row end"><button id="exp-close">Close</button><button class="primary" id="exp-go">Start render</button></div>`;
+      S.$('res').onclick = e => {
+        const b = e.target.closest('[data-res]'); if (!b) return;
+        res = b.dataset.res;
+        dlg.querySelectorAll('[data-res]').forEach(x => x.setAttribute('aria-pressed', x === b));
+      };
+      S.$('exp-close').onclick = () => dlg.close();
+      S.$('exp-go').onclick = async () => {
+        const go = S.$('exp-go'), bar = S.$('bar');
+        go.disabled = true; bar.hidden = false;
+        dlg.querySelectorAll('[data-res]').forEach(x => x.disabled = true);
+        const run = signal = { cancelled: false };
+        const done = await S.ai.renderMovie(p, res, (pct, stage) => { bar.value = pct; S.$('exp-status').textContent = `${stage} · ${pct}%`; }, run);
+        if (done && !run.cancelled) { S.$('exp-status').textContent = `Simulated ${res} render finished. Connect a render API to get the MP4.`; go.textContent = 'Done'; }
+      };
+      dlg.showModal();
+    }
+  };
+})(window.Studio);
+</script>
+<script>
+/* ===== components/Projects.js ===== */
+/* "My projects" dashboard: resume, duplicate, rename, delete. */
+(function (S) {
+  let root, confirmId;
+  S.Projects = {
+    mount(el) {
+      root = el;
+      el.addEventListener('click', e => {
+        const b = e.target.closest('[data-act]'); if (!b) return;
+        const id = b.closest('[data-pid]')?.dataset.pid, p = S.store.projects.find(x => x.id === id);
+        const act = b.dataset.act;
+        if (act === 'del') { confirmId = id; return S.Projects.render(); }
+        if (act === 'keep') { confirmId = null; return S.Projects.render(); }
+        S.player.stop(); S.ui.time = 0; S.ui.selected = null;
+        if (act === 'open') { S.store.open(id); S.store.emit(); return S.app.view('studio'); }
+        if (act === 'dup') S.store.add(Object.assign(JSON.parse(JSON.stringify(p)), { id: S.uid(), name: p.name + ' (copy)', updated: Date.now() }));
+        if (act === 'sample') S.store.add(S.sampleProject());
+        if (act === 'yes') { S.store.remove(id); confirmId = null; }
+        S.store.emit();
+      });
+      el.addEventListener('change', e => {
+        const pid = e.target.closest('[data-pid]')?.dataset.pid; if (!pid) return;
+        const p = S.store.projects.find(x => x.id === pid);
+        p.name = e.target.value.trim() || p.name; p.updated = Date.now(); S.store.persist(); S.store.emit();
+      });
+    },
+    render() {
+      root.innerHTML = `<div class="tl-head"><h2>My projects <span lang="ar">مشاريعي</span></h2><button data-act="sample">Add sample film</button></div>
+        <p class="hint">Drafts save automatically in this browser only.</p>
+        <div class="grid">${S.store.projects.map(p => `<article class="card ${p.id === S.store.project.id ? 'sel' : ''}" data-pid="${p.id}">
+          <canvas width="320" height="180" data-art="${p.scenes[0].art}"></canvas>
+          <input id="name-${p.id}" value="${S.esc(p.name)}" dir="auto" aria-label="Project name">
+          <small>${p.scenes.length} clips · ${S.clock(S.total(p))} · ${p.ratio} · edited ${new Date(p.updated).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</small>
+          <div class="row">${confirmId === p.id
+            ? `<span>Delete this draft?</span><button data-act="yes">Delete</button><button data-act="keep">Keep</button>`
+            : `<button class="primary" data-act="open">Resume</button><button data-act="dup">Duplicate</button><button data-act="del">Delete</button>`}</div>
+        </article>`).join('')}</div>`;
+      root.querySelectorAll('canvas').forEach(c => S.drawArt(c.getContext('2d'), c.dataset.art, c.width, c.height, 0));
+    }
+  };
+})(window.Studio);
+</script>
+<script>
+/* ===== app.js ===== */
+(function (S) {
+  S.app = {
+    view(name) {
+      S.player.stop();
+      S.$('studio').hidden = name !== 'studio';
+      S.$('projects').hidden = name !== 'projects';
+      document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === name));
+      render();
+    }
+  };
+  function render() {
+    S.$('pname').textContent = S.store.project.name;
+    if (!S.$('projects').hidden) return S.Projects.render();
+    S.ScriptGenerator.render(); S.SceneList.render(); S.VoiceoverPanel.render(); S.TimelineEditor.render(); S.PreviewPlayer.render();
+  }
+  S.ScriptGenerator.mount(S.$('generator'));
+  S.SceneList.mount(S.$('scenes'));
+  S.PreviewPlayer.mount(S.$('preview'));
+  S.VoiceoverPanel.mount(S.$('voice'));
+  S.TimelineEditor.mount(S.$('timeline'));
+  S.ExportModal.mount(S.$('export'));
+  S.Projects.mount(S.$('projects'));
+  S.store.subscribe(render);
+  document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => S.app.view(b.dataset.view));
+  S.$('open-export').onclick = () => S.ExportModal.open();
+  render();
+  document.fonts?.ready.then(() => S.player.draw());
+})(window.Studio);
+</script>
+</body>
+</html>
